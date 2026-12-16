@@ -91,7 +91,7 @@
           </div>
         </div>
 
-        <button id="checkout-btn" class="btn-primary">結帳並列印出貨單（兩頁）</button>
+        <button id="checkout-btn" class="btn-primary">結帳並列印（店家存根聯）</button>
       </aside>
     </div>
   </section>
@@ -191,20 +191,26 @@
   </div>
 </div>
 
-<!-- 列印選擇彈窗 -->
+<!-- 列印選擇彈窗（預設印存根聯，可按需加印客人收執聯） -->
 <div id="print-modal" class="modal-backdrop">
   <div class="modal-box text-center">
     <h3 class="success-title">訂單已儲存！單號 #<span id="done-order-no"></span></h3>
-    <p class="modal-desc">第 1 頁為【店家存根聯】，第 2 頁為【客人收執聯】：</p>
+    <p class="modal-desc">預設列印 1 頁【店家存根聯】，若客人需要收據可加印【客人收執聯】：</p>
     <div class="print-btn-group">
-      <button id="browser-print-btn" class="btn-primary">電腦 / 標準瀏覽器列印 (2 頁)</button>
-      <a id="thermer-link" href="#" class="btn-thermer">手機 / iPad 喚醒 Thermer 出單</a>
-      <button id="close-print-btn" class="btn-secondary">完成並開始下一單</button>
+      <button id="print-store-btn" class="btn-primary">列印【店家存根聯】(1 頁)</button>
+      <a id="thermer-store-link" href="#" class="btn-thermer">Thermer 出單【店家存根聯】</a>
+
+      <hr style="width:100%; border:none; border-top:1px dashed #ddd; margin:4px 0;">
+
+      <button id="print-customer-btn" class="btn-primary" style="background:#b07d4f;">加印【客人收執聯】(1 頁)</button>
+      <a id="thermer-customer-link" href="#" class="btn-thermer" style="background:#3e8e7e;">Thermer 加印【客人收執聯】</a>
+
+      <button id="close-print-btn" class="btn-secondary" style="margin-top:6px;">完成並開始下一單</button>
     </div>
   </div>
 </div>
 
-<!-- 58mm 熱感應出貨單實際列印版型（第1頁存根聯 + 第2頁客人聯） -->
+<!-- 58mm 熱感應出貨單實際列印版型（單頁動態切換存根聯 / 收執聯） -->
 <div id="print-area"></div>
 
 <script src="app.js"></script>
