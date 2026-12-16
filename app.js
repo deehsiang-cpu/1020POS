@@ -6,6 +6,7 @@ let cart = [];
 let currentCategory = "全部";
 let currentSelectingItem = null;
 let selectedOption = "";
+let activeReceiptOrder = null; // 暫存目前要列印的訂單資料
 
 document.addEventListener("DOMContentLoaded", () => {
   document.querySelectorAll(".nav-btn").forEach(btn => {
@@ -22,8 +23,20 @@ document.addEventListener("DOMContentLoaded", () => {
   document.getElementById("add-menu-btn").addEventListener("click", handleAddMenu);
   document.getElementById("cancel-opt-btn").addEventListener("click", () => toggleModal("opt-modal", false));
   document.getElementById("confirm-opt-btn").addEventListener("click", confirmAddItem);
-  document.getElementById("browser-print-btn").addEventListener("click", () => window.print());
   document.getElementById("close-print-btn").addEventListener("click", () => toggleModal("print-modal", false));
+
+  // 分別綁定「店家存根聯」與「客人收執聯」的瀏覽器列印按鈕
+  document.getElementById("print-store-btn").addEventListener("click", () => {
+    if (!activeReceiptOrder) return;
+    renderSingleReceiptDOM(activeReceiptOrder, "店家存根聯");
+    window.print();
+  });
+
+  document.getElementById("print-customer-btn").addEventListener("click", () => {
+    if (!activeReceiptOrder) return;
+    renderSingleReceiptDOM(activeReceiptOrder, "客人收執聯");
+    window.print();
+  });
 
   const receivedInput = document.getElementById("received-amount");
   receivedInput.addEventListener("input", updateChangeDisplay);
@@ -291,12 +304,12 @@ async function handleCheckout() {
     alert("網路連線異常，請確認 API 網址是否正確");
   } finally {
     btn.disabled = false;
-    btn.innerText = "結帳並列印出貨單（兩頁）";
+    btn.innerText = "結帳並列印（店家存根聯）";
   }
 }
 
-// 生成單聯 HTML（pageClass 控制第 1 頁強制分頁、第 2 頁不換頁）
-function buildSingleCopyHTML(order, copyLabel, pageClass) {
+// 生成單聯 HTML 結構（無強制分頁 class，確保每次只印乾淨 1 頁）
+function buildSingleCopyHTML(order, copyLabel) {
   const received = order.received !== undefined ? order.received : order.total;
   const change = order.change !== undefined ? order.change : 0;
 
@@ -313,7 +326,7 @@ function buildSingleCopyHTML(order, copyLabel, pageClass) {
   }
 
   return `
-    <div class="receipt-copy ${pageClass}">
+    <div class="receipt-copy">
       <div class="receipt-badge">${copyLabel}</div>
       <div class="receipt-title-main">一口兩口奶油手作</div>
       <div class="receipt-title-sub">1020.buttermade</div>
@@ -331,6 +344,12 @@ function buildSingleCopyHTML(order, copyLabel, pageClass) {
       <div class="receipt-footer">出單時間：${order.date} ${order.time}</div>
     </div>
   `;
+}
+
+// 渲染指定聯別到列印區塊
+function renderSingleReceiptDOM(order, copyLabel) {
+  const printArea = document.getElementById("print-area");
+  printArea.innerHTML = buildSingleCopyHTML(order, copyLabel);
 }
 
 // 生成單聯 Thermer 純文字格式
@@ -364,24 +383,20 @@ function buildSingleCopyRawText(order, copyLabel) {
   text += `總金額：$${order.total}\n`;
   text += `實收(${order.payment || "現金"})：$${received}\n`;
   text += `找零：$${change}\n`;
-  text += `出單時間：${order.date} ${order.time}\n`;
+  text += `出單時間：${order.date} ${order.time}\n\n\n`;
   return text;
 }
 
-// 組合雙頁出貨單（第 1 頁店家存根聯 + 第 2 頁客人收執聯）
+// 準備出貨單（預設載入「店家存根聯」，並同時生成兩組 Thermer 連結）
 function prepareReceipt(order) {
-  const printArea = document.getElementById("print-area");
-  printArea.innerHTML =
-    buildSingleCopyHTML(order, "店家存根聯", "page-one") +
-    buildSingleCopyHTML(order, "客人收執聯", "page-two");
+  activeReceiptOrder = order;
+  renderSingleReceiptDOM(order, "店家存根聯");
 
-  const rawText =
-    buildSingleCopyRawText(order, "店家存根聯") +
-    `\n✂ - - - - - - - - - - - ✂\n\n` +
-    buildSingleCopyRawText(order, "客人收執聯") +
-    `\n\n\n`;
+  const storeText = buildSingleCopyRawText(order, "店家存根聯");
+  const customerText = buildSingleCopyRawText(order, "客人收執聯");
 
-  document.getElementById("thermer-link").href = `thermer://?text=${encodeURIComponent(rawText)}`;
+  document.getElementById("thermer-store-link").href = `thermer://?text=${encodeURIComponent(storeText)}`;
+  document.getElementById("thermer-customer-link").href = `thermer://?text=${encodeURIComponent(customerText)}`;
 }
 
 function renderReport() {
