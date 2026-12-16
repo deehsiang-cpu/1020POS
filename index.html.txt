@@ -1,0 +1,212 @@
+<!DOCTYPE html>
+<html lang="zh-TW">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+  <title>一口兩口奶油手作 1020.buttermade POS</title>
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+
+<header class="top-bar">
+  <div class="brand">
+    <div class="brand-stack">
+      <span class="brand-title">一口兩口奶油手作</span>
+      <span class="brand-sub">1020.buttermade</span>
+    </div>
+    <span id="sync-status" class="sync-badge">連線中...</span>
+  </div>
+  <nav class="nav-tabs">
+    <button class="nav-btn active" data-tab="pos">點餐出單</button>
+    <button class="nav-btn" data-tab="report">當日報表</button>
+    <button class="nav-btn" data-tab="menu">菜單管理</button>
+  </nav>
+</header>
+
+<main class="container">
+  <!-- 頁面 1：點餐收銀 -->
+  <section id="tab-pos" class="tab-content active">
+    <div class="pos-layout">
+      <div class="menu-section">
+        <div id="category-bar" class="category-bar"></div>
+        <div id="menu-grid" class="menu-grid"></div>
+      </div>
+
+      <aside class="cart-panel">
+        <div class="cart-header">
+          <strong>目前訂單</strong>
+          <span class="order-no-tag">單號 #<span id="next-order-no">0001</span></span>
+        </div>
+
+        <div id="cart-list" class="cart-list">
+          <div class="empty-hint">點擊左側商品加入訂單</div>
+        </div>
+
+        <div class="checkout-fields">
+          <div class="form-group">
+            <label for="pickup-time">取餐時間</label>
+            <input type="text" id="pickup-time" class="form-control" placeholder="例如：今日 16:30 或 現場取餐">
+          </div>
+
+          <div class="form-group">
+            <label for="order-note">整單備註（手機後三碼 / 姓氏）</label>
+            <input type="text" id="order-note" class="form-control" placeholder="例如：陳小姐 852 / 附保冷袋">
+          </div>
+
+          <div class="form-group">
+            <label for="payment-method">付款方式</label>
+            <select id="payment-method" class="form-control">
+              <option value="現金">現金</option>
+              <option value="LINE Pay">LINE Pay</option>
+              <option value="轉帳">轉帳</option>
+            </select>
+          </div>
+        </div>
+
+        <!-- 總金額與找零計算區 -->
+        <div class="calc-box">
+          <div class="calc-row total-row">
+            <span>訂單總金額</span>
+            <span class="total-amount">$<span id="cart-total">0</span></span>
+          </div>
+
+          <div class="calc-row received-row">
+            <label for="received-amount">實收金額</label>
+            <div class="received-input-wrap">
+              <span>$</span>
+              <input type="number" id="received-amount" class="received-input" placeholder="輸入金額">
+            </div>
+          </div>
+
+          <div class="quick-cash-bar">
+            <button type="button" class="cash-chip" data-cash="exact">剛好</button>
+            <button type="button" class="cash-chip" data-cash="100">$100</button>
+            <button type="button" class="cash-chip" data-cash="500">$500</button>
+            <button type="button" class="cash-chip" data-cash="1000">$1000</button>
+          </div>
+
+          <div class="calc-row change-row">
+            <span>應找零</span>
+            <span id="change-amount" class="change-amount">$0</span>
+          </div>
+        </div>
+
+        <button id="checkout-btn" class="btn-primary">結帳並列印出貨單（兩頁）</button>
+      </aside>
+    </div>
+  </section>
+
+  <!-- 頁面 2：當日報表 -->
+  <section id="tab-report" class="tab-content">
+    <div class="section-header">
+      <h2>今日營運統計</h2>
+      <button id="refresh-btn" class="btn-secondary">重新同步資料</button>
+    </div>
+
+    <div class="stats-cards">
+      <div class="stat-card">
+        <div class="stat-label">今日總單數</div>
+        <div class="stat-value"><span id="stat-count">0</span> 單</div>
+      </div>
+      <div class="stat-card">
+        <div class="stat-label">今日總營業額</div>
+        <div class="stat-value">$<span id="stat-revenue">0</span></div>
+      </div>
+    </div>
+
+    <div class="table-wrapper">
+      <table>
+        <thead>
+          <tr>
+            <th>單號</th>
+            <th>取餐時間</th>
+            <th>備註</th>
+            <th>品項明細與客製化</th>
+            <th>付款</th>
+            <th>金額</th>
+            <th>操作</th>
+          </tr>
+        </thead>
+        <tbody id="today-orders-body"></tbody>
+      </table>
+    </div>
+  </section>
+
+  <!-- 頁面 3：菜單管理 -->
+  <section id="tab-menu" class="tab-content">
+    <div class="menu-admin-layout">
+      <div class="card-box">
+        <h3>新增菜單品項</h3>
+        <div class="form-group">
+          <label>分類</label>
+          <input type="text" id="new-cat" class="form-control" value="泡芙" placeholder="例如：泡芙、布朗尼">
+        </div>
+        <div class="form-group">
+          <label>商品名稱</label>
+          <input type="text" id="new-name" class="form-control" placeholder="例如：草莓泡芙">
+        </div>
+        <div class="form-group">
+          <label>價格</label>
+          <input type="number" id="new-price" class="form-control" placeholder="例如：90">
+        </div>
+        <div class="form-group">
+          <label>客製化選項（用逗號分隔，無則留空）</label>
+          <input type="text" id="new-options" class="form-control" placeholder="例如：不加麻糬, 加麻糬">
+        </div>
+        <button id="add-menu-btn" class="btn-primary">新增至 Google 試算表</button>
+      </div>
+
+      <div class="table-wrapper">
+        <h3>目前上架菜單</h3>
+        <table>
+          <thead>
+            <tr>
+              <th>分類</th>
+              <th>品名</th>
+              <th>價格</th>
+              <th>客製化選項</th>
+              <th>操作</th>
+            </tr>
+          </thead>
+          <tbody id="menu-manage-body"></tbody>
+        </table>
+      </div>
+    </div>
+  </section>
+</main>
+
+<!-- 客製化選擇彈窗 -->
+<div id="opt-modal" class="modal-backdrop">
+  <div class="modal-box">
+    <h3 id="modal-item-name">商品名稱</h3>
+    <div id="modal-options-area"></div>
+    <div class="form-group">
+      <label>其他單品備註（選填）</label>
+      <input type="text" id="modal-custom-note" class="form-control" placeholder="例如：分開裝、要紙袋">
+    </div>
+    <div class="modal-actions">
+      <button id="cancel-opt-btn" class="btn-secondary">取消</button>
+      <button id="confirm-opt-btn" class="btn-primary">加入訂單</button>
+    </div>
+  </div>
+</div>
+
+<!-- 列印選擇彈窗 -->
+<div id="print-modal" class="modal-backdrop">
+  <div class="modal-box text-center">
+    <h3 class="success-title">訂單已儲存！單號 #<span id="done-order-no"></span></h3>
+    <p class="modal-desc">第 1 頁為【店家存根聯】，第 2 頁為【客人收執聯】：</p>
+    <div class="print-btn-group">
+      <button id="browser-print-btn" class="btn-primary">電腦 / 標準瀏覽器列印 (2 頁)</button>
+      <a id="thermer-link" href="#" class="btn-thermer">手機 / iPad 喚醒 Thermer 出單</a>
+      <button id="close-print-btn" class="btn-secondary">完成並開始下一單</button>
+    </div>
+  </div>
+</div>
+
+<!-- 58mm 熱感應出貨單實際列印版型（第1頁存根聯 + 第2頁客人聯） -->
+<div id="print-area"></div>
+
+<script src="app.js"></script>
+</body>
+</html>
